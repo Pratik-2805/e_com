@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopHub - Modern E-Commerce Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .modal { display: none; }
+        .modal.active { display: flex; }
+        .cart-sidebar { transform: translateX(100%); transition: transform 0.3s ease-in-out; }
+        .cart-sidebar.open { transform: translateX(0); }
+        .loading-spinner { animation: spin 1s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .product-card:hover { transform: translateY(-5px); transition: transform 0.3s ease; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .line-clamp-2 { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i class="fas fa-shopping-bag text-2xl text-indigo-600 mr-2"></i>
+                        <h1 class="text-2xl font-bold text-indigo-600">ShopHub</h1>
+                    </div>
+                </div>
+
+                <!-- Search Bar -->
+                <div class="flex-1 max-w-lg mx-8 hidden md:block">
+                    <div class="relative">
+                        <input type="text" id="searchInput" placeholder="Search products..." 
+                               class="w-full px-4 py-2 pl-10 pr-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                    </div>
+                </div>
+
+                <!-- Navigation Links -->
+                <div class="flex items-center space-x-4">
+                    <!-- Category Filter -->
+                    <div class="hidden md:flex items-center space-x-2">
+                        <button onclick="filterCategory('all')" class="category-btn px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors">All</button>
+                        <button onclick="filterCategory('electronics')" class="category-btn px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors">Electronics</button>
+                        <button onclick="filterCategory('clothing')" class="category-btn px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors">Clothing</button>
+                        <button onclick="filterCategory('books')" class="category-btn px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors">Books</button>
+                    </div>
+
+                    <!-- Cart Button -->
+                    <div class="relative">
+                        <button onclick="toggleCart()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 flex items-center transition-colors">
+                            <i class="fas fa-shopping-cart mr-2"></i>
+                            Cart (<span id="cartCount">0</span>)
+                        </button>
+                    </div>
+
+                    <!-- User Section -->
+                    <div id="authButtons" class="flex items-center space-x-2">
+                        <button onclick="showLoginModal()" class="text-gray-700 hover:text-indigo-600 px-3 py-2 rounded-lg hover:bg-indigo-50 transition-colors">
+                            <i class="fas fa-sign-in-alt mr-1"></i>Login
+                        </button>
+                        <button onclick="showRegisterModal()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors">
+                            <i class="fas fa-user-plus mr-1"></i>Register
+                        </button>
+                    </div>
+
+                    <!-- User Info -->
+                    <div id="userInfo" class="hidden flex items-center space-x-3">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-user text-indigo-600"></i>
+                            </div>
+                            <span class="text-gray-700">Welcome, <span id="username" class="font-semibold"></span>!</span>
+                        </div>
+                        <button onclick="showUserMenu()" class="text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <button onclick="logout()" class="text-red-600 hover:text-red-700 px-3 py-2 rounded-lg hover:bg-red-50 transition-colors">
+                            <i class="fas fa-sign-out-alt mr-1"></i>Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mobile Search -->
+    <div class="md:hidden bg-white border-b px-4 py-2">
+        <div class="relative">
+            <input type="text" id="mobileSearchInput" placeholder="Search products..." 
+                   class="w-full px-4 py-2 pl-10 pr-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="gradient-bg text-white py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h2 class="text-4xl md:text-6xl font-bold mb-4">Welcome to ShopHub</h2>
+            <p class="text-xl md:text-2xl mb-8 opacity-90">Discover amazing products at unbeatable prices</p>
+            <button onclick="scrollToProducts()" class="bg-white text-indigo-600 px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
+                <i class="fas fa-shopping-bag mr-2"></i>Start Shopping
+            </button>
+        </div>
+    </section>
+
+    <!-- Alert Messages -->
+    <div id="alertContainer" class="fixed top-20 right-4 z-50"></div>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Products Section -->
+        <div id="productsSection">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-3xl font-bold text-gray-900">Our Products</h2>
+                <div class="flex items-center space-x-2">
+                    <span class="text-gray-600">Sort by:</span>
+                    <select id="sortSelect" onchange="sortProducts()" class="border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="newest">Newest</option>
+                        <option value="price-low">Price: Low to High</option>
+                        <option value="price-high">Price: High to Low</option>
+                        <option value="name">Name A-Z</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Products Grid -->
+            <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- Products will be loaded here -->
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingProducts" class="text-center py-12">
+                <div class="loading-spinner rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
+                <p class="text-gray-600 mt-4">Loading products...</p>
+            </div>
+
+            <!-- No Products State -->
+            <div id="noProducts" class="text-center py-12 hidden">
+                <i class="fas fa-search text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-xl font-semibold text-gray-600 mb-2">No products found</h3>
+                <p class="text-gray-500">Try adjusting your search or filter criteria</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cart Sidebar -->
+    <div id="cartSidebar" class="cart-sidebar fixed right-0 top-0 h-full w-96 bg-white shadow-2xl z-50">
+        <div class="flex flex-col h-full">
+            <!-- Cart Header -->
+            <div class="flex justify-between items-center p-6 border-b bg-indigo-50">
+                <h2 class="text-2xl font-bold text-gray-900">
+                    <i class="fas fa-shopping-cart mr-2"></i>Shopping Cart
+                </h2>
+                <button onclick="toggleCart()" class="text-gray-500 hover:text-gray-700 p-2 rounded-lg hover:bg-gray-100">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Cart Items -->
+            <div id="cartItems" class="flex-1 overflow-y-auto p-6">
+                <!-- Cart items will be loaded here -->
+            </div>
+
+            <!-- Cart Footer -->
+            <div class="border-t p-6 bg-gray-50">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-lg font-semibold text-gray-700">Total:</span>
+                    <span id="cartTotal" class="text-2xl font-bold text-indigo-600">$0.00</span>
+                </div>
+                <div class="space-y-2">
+                    <button onclick="clearCart()" class="w-full bg-red-600 text-white py-3 rounded-lg hover:bg-red-700 transition-colors">
+                        <i class="fas fa-trash mr-2"></i>Clear Cart
+                    </button>
+                    <button onclick="proceedToCheckout()" class="w-full bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 transition-colors">
+                        <i class="fas fa-credit-card mr-2"></i>Proceed to Checkout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4 fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-900">Login</h2>
+                <button onclick="closeModal('loginModal')" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <form onsubmit="login(event)">
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2 font-medium">Username</label>
+                    <input type="text" id="loginUsername" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent" required>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-700 mb-2 font-medium">Password</label>
+                    <input type="password" id="loginPassword" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent" required>
+                </div>
+                <div class="flex gap-4">
+                    <button type="submit" class="flex-1 bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 transition-colors">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Login
+                    </button>
+                    <button type="button" onclick="closeModal('loginModal')" class="flex-1 bg-gray-300 text-gray-700 py-3 rounded-lg hover:bg-gray-400 transition-colors">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Register Modal -->
+    <div id="registerModal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4 fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-900">Register</h2>
+                <button onclick="closeModal('registerModal')" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <form onsubmit="register(event)">
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2 font-medium">Username</label>
+                    <input type="text" id="registerUsername" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2 font-medium">Email</label>
+                    <input type="email" id="registerEmail" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent" required>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-700 mb-2 font-medium">Password</label>
+                    <input type="password" id="registerPassword" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent" required>
+                </div>
+                <div class="flex gap-4">
+                    <button type="submit" class="flex-1 bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 transition-colors">
+                        <i class="fas fa-user-plus mr-2"></i>Register
+                    </button>
+                    <button type="button" onclick="closeModal('registerModal')" class="flex-1 bg-gray-300 text-gray-700 py-3 rounded-lg hover:bg-gray-400 transition-colors">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- User Menu Dropdown -->
+    <div id="userMenu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border z-50">
+        <div class="py-2">
+            <a href="#" onclick="showProfile()" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                <i class="fas fa-user mr-2"></i>Profile
+            </a>
+            <a href="#" onclick="showOrders()" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                <i class="fas fa-shopping-bag mr-2"></i>Orders
+            </a>
+            <a href="#" onclick="showWishlist()" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                <i class="fas fa-heart mr-2"></i>Wishlist
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        const API_URL = '/api';
+        let products = [];
+        let cart = [];
+        let token = null;
+        let currentUser = null;
+        let currentCategory = 'all';
+        let currentSort = 'newest';
+
+        // Get CSRF token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        const csrftoken = getCookie('csrftoken');
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+            loadProducts();
+            setupEventListeners();
+        });
+
+        // Event Listeners
+        function setupEventListeners() {
+            // Search functionality
+            document.getElementById('searchInput').addEventListener('input', debounce(handleSearch, 300));
+            document.getElementById('mobileSearchInput').addEventListener('input', debounce(handleSearch, 300));
+            
+            // Category buttons
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('bg-indigo-600', 'text-white'));
+                    e.target.classList.add('bg-indigo-600', 'text-white');
+                });
+            });
+        }
+
+        // Utility functions
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        function scrollToProducts() {
+            document.getElementById('productsSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Authentication functions
+        function checkAuth() {
+            token = localStorage.getItem('token');
+            currentUser = localStorage.getItem('username');
+            
+            if (token && currentUser) {
+                document.getElementById('authButtons').classList.add('hidden');
+                document.getElementById('userInfo').classList.remove('hidden');
+                document.getElementById('username').textContent = currentUser;
+                cart = [];
+                updateCartUI();
+                loadCart();
+            } else {
+                cart = [];
+                updateCartUI();
+            }
+        }
+
+        async function register(e) {
+            e.preventDefault();
+            const username = document.getElementById('registerUsername').value;
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+
+            try {
+                const response = await fetch(`${API_URL}/auth/register/`, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrftoken
+                    },
+                    body: JSON.stringify({ username, email, password })
+                });
+
+                if (response.ok) {
+                    showAlert('Registration successful! Please login.', 'success');
+                    closeModal('registerModal');
+                    showLoginModal();
+                } else {
+                    const data = await response.json();
+                    showAlert(JSON.stringify(data), 'error');
+                }
+            } catch (error) {
+                showAlert('Registration failed. Please try again.', 'error');
+            }
+        }
+
+        async function login(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+
+            try {
+                const response = await fetch(`${API_URL}/token/`, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrftoken
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    token = data.access;
+                    localStorage.setItem('token', token);
+                    localStorage.setItem('username', username);
+                    currentUser = username;
+
+                    cart = [];
+                    updateCartUI();
+
+                    closeModal('loginModal');
+                    checkAuth();
+                    await loadCart();
+
+                    showAlert('Login successful!', 'success');
+                } else {
+                    showAlert('Invalid credentials', 'error');
+                }
+            } catch (error) {
+                showAlert('Login failed. Please try again.', 'error');
+            }
+        }
+
+        function logout() {
+            token = null;
+            currentUser = null;
+            localStorage.removeItem('token');
+            localStorage.removeItem('username');
+
+            cart = [];
+            updateCartUI();
+
+            document.getElementById('authButtons').classList.remove('hidden');
+            document.getElementById('userInfo').classList.add('hidden');
+            showAlert('Logged out successfully', 'success');
+        }
+
+        // Product functions
+        async function loadProducts() {
+            try {
+                const response = await fetch(`${API_URL}/products/`);
+                const data = await response.json();
+                products = data.results || data;
+                displayProducts(products);
+            } catch (error) {
+                showAlert('Failed to load products', 'error');
+            } finally {
+                document.getElementById('loadingProducts').style.display = 'none';
+            }
+        }
+
+        function displayProducts(productsToDisplay) {
+            const grid = document.getElementById('productsGrid');
+            const noProducts = document.getElementById('noProducts');
+            
+            if (productsToDisplay.length === 0) {
+                grid.innerHTML = '';
+                noProducts.classList.remove('hidden');
+                return;
+            }
+            
+            noProducts.classList.add('hidden');
+            grid.innerHTML = productsToDisplay.map(product => `
+                <div class="product-card bg-white rounded-lg shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 fade-in">
+                    <div class="h-48 bg-gray-200 flex items-center justify-center relative">
+                        ${product.image ? 
+                            `<img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover">` :
+                            `<i class="fas fa-image text-6xl text-gray-400"></i>`
+                        }
+                        <div class="absolute top-2 right-2">
+                            <span class="inline-block px-2 py-1 text-xs font-semibold text-indigo-600 bg-indigo-100 rounded-full">
+                                ${product.category}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2 line-clamp-2">${product.name}</h3>
+                        <p class="text-gray-600 text-sm mb-4 line-clamp-2">${product.description}</p>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-2xl font-bold text-indigo-600">$${product.price}</span>
+                            <span class="text-sm text-gray-500">
+                                <i class="fas fa-box mr-1"></i>${product.stock} in stock
+                            </span>
+                        </div>
+                        <button onclick="addToCart(${product.id})" 
+                                class="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 transition-colors ${product.stock === 0 ? 'opacity-50 cursor-not-allowed' : ''}"
+                                ${product.stock === 0 ? 'disabled' : ''}>
+                            <i class="fas fa-cart-plus mr-2"></i>
+                            ${product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterCategory(category) {
+            currentCategory = category;
+            let filteredProducts = products;
+            
+            if (category !== 'all') {
+                filteredProducts = products.filter(p => p.category === category);
+            }
+            
+            displayProducts(filteredProducts);
+        }
+
+        function handleSearch(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            let filteredProducts = products;
+            
+            if (currentCategory !== 'all') {
+                filteredProducts = filteredProducts.filter(p => p.category === currentCategory);
+            }
+            
+            if (searchTerm) {
+                filteredProducts = filteredProducts.filter(p => 
+                    p.name.toLowerCase().includes(searchTerm) || 
+                    p.description.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            displayProducts(filteredProducts);
+        }
+
+        function sortProducts() {
+            const sortValue = document.getElementById('sortSelect').value;
+            currentSort = sortValue;
+            let sortedProducts = [...products];
+            
+            switch(sortValue) {
+                case 'price-low':
+                    sortedProducts.sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
+                    break;
+                case 'price-high':
+                    sortedProducts.sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
+                    break;
+                case 'name':
+                    sortedProducts.sort((a, b) => a.name.localeCompare(b.name));
+                    break;
+                case 'newest':
+                default:
+                    sortedProducts.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+                    break;
+            }
+            
+            displayProducts(sortedProducts);
+        }
+
+        // Cart functions
+        async function loadCart() {
+            if (!token || !currentUser) {
+                cart = [];
+                updateCartUI();
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/cart/summary/`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    cart = data.items || [];
+                    updateCartUI();
+                } else if (response.status === 401) {
+                    logout();
+                }
+            } catch (error) {
+                console.error('Failed to load cart:', error);
+                cart = [];
+                updateCartUI();
+            }
+        }
+
+        async function addToCart(productId) {
+            if (!token || !currentUser) {
+                showAlert('Please login to add items to cart', 'error');
+                showLoginModal();
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/cart/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`,
+                        'X-CSRFToken': csrftoken
+                    },
+                    body: JSON.stringify({ product: productId, quantity: 1 })
+                });
+
+                if (response.ok) {
+                    showAlert('Added to cart!', 'success');
+                    loadCart();
+                } else if (response.status === 401) {
+                    logout();
+                    showAlert('Session expired. Please login again.', 'error');
+                } else {
+                    const data = await response.json();
+                    showAlert(data.error || 'Failed to add to cart', 'error');
+                }
+            } catch (error) {
+                showAlert('Failed to add to cart', 'error');
+            }
+        }
+
+        async function removeFromCart(cartItemId) {
+            if (!token || !currentUser) {
+                showAlert('Please login to manage cart', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/cart/${cartItemId}/`, {
+                    method: 'DELETE',
+                    headers: { 
+                        'Authorization': `Bearer ${token}`,
+                        'X-CSRFToken': csrftoken
+                    }
+                });
+
+                if (response.ok) {
+                    showAlert('Item removed from cart', 'success');
+                    loadCart();
+                } else if (response.status === 401) {
+                    logout();
+                    showAlert('Session expired. Please login again.', 'error');
+                }
+            } catch (error) {
+                showAlert('Failed to remove item', 'error');
+            }
+        }
+
+        async function clearCart() {
+            if (!token || !currentUser || cart.length === 0) return;
+
+            if (confirm('Are you sure you want to clear your cart?')) {
+                try {
+                    const response = await fetch(`${API_URL}/cart/clear/`, {
+                        method: 'DELETE',
+                        headers: { 
+                            'Authorization': `Bearer ${token}`,
+                            'X-CSRFToken': csrftoken
+                        }
+                    });
+
+                    if (response.ok || response.status === 204) {
+                        cart = [];
+                        updateCartUI();
+                        showAlert('Cart cleared', 'success');
+                    } else if (response.status === 401) {
+                        logout();
+                        showAlert('Session expired. Please login again.', 'error');
+                    }
+                } catch (error) {
+                    showAlert('Failed to clear cart', 'error');
+                }
+            }
+        }
+
+        function updateCartUI() {
+            const cartCount = document.getElementById('cartCount');
+            const cartItems = document.getElementById('cartItems');
+            const cartTotal = document.getElementById('cartTotal');
+
+            cartCount.textContent = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+            if (cart.length === 0) {
+                cartItems.innerHTML = `
+                    <div class="text-center py-8">
+                        <i class="fas fa-shopping-cart text-4xl text-gray-300 mb-4"></i>
+                        <p class="text-gray-500">Your cart is empty</p>
+                        <p class="text-sm text-gray-400 mt-2">Add some products to get started!</p>
+                    </div>
+                `;
+                cartTotal.textContent = '$0.00';
+            } else {
+                const total = cart.reduce((sum, item) => sum + parseFloat(item.total), 0);
+                cartTotal.textContent = `$${total.toFixed(2)}`;
+
+                cartItems.innerHTML = cart.map(item => `
+                    <div class="flex items-center justify-between mb-4 pb-4 border-b">
+                        <div class="flex-1">
+                            <h4 class="font-semibold text-gray-900">${item.product_name}</h4>
+                            <p class="text-sm text-gray-500">$${item.product_price} × ${item.quantity}</p>
+                            <p class="text-sm font-semibold text-indigo-600">$${item.total}</p>
+                        </div>
+                        <button onclick="removeFromCart(${item.id})" class="text-red-600 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 transition-colors">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // UI functions
+        function toggleCart() {
+            const sidebar = document.getElementById('cartSidebar');
+            sidebar.classList.toggle('open');
+        }
+
+        function showLoginModal() {
+            document.getElementById('loginModal').classList.add('active');
+        }
+
+        function showRegisterModal() {
+            document.getElementById('registerModal').classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        function showUserMenu() {
+            const menu = document.getElementById('userMenu');
+            menu.classList.toggle('hidden');
+        }
+
+        function showProfile() {
+            showAlert('Profile feature coming soon!', 'info');
+            document.getElementById('userMenu').classList.add('hidden');
+        }
+
+        function showOrders() {
+            showAlert('Orders feature coming soon!', 'info');
+            document.getElementById('userMenu').classList.add('hidden');
+        }
+
+        function showWishlist() {
+            showAlert('Wishlist feature coming soon!', 'info');
+            document.getElementById('userMenu').classList.add('hidden');
+        }
+
+        function proceedToCheckout() {
+            if (cart.length === 0) {
+                showAlert('Your cart is empty!', 'error');
+                return;
+            }
+            showAlert('Checkout feature coming soon!', 'info');
+        }
+
+        function showAlert(message, type) {
+            const container = document.getElementById('alertContainer');
+            const bgColor = {
+                'success': 'bg-green-500',
+                'error': 'bg-red-500',
+                'info': 'bg-blue-500',
+                'warning': 'bg-yellow-500'
+            }[type] || 'bg-blue-500';
+            
+            const alert = document.createElement('div');
+            alert.className = `${bgColor} text-white px-6 py-4 rounded-lg shadow-lg mb-4 fade-in`;
+            alert.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${type === 'success' ? 'check' : type === 'error' ? 'times' : 'info'}-circle mr-2"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            
+            container.appendChild(alert);
+            
+            setTimeout(() => {
+                alert.remove();
+            }, 4000);
+        }
+
+        // Close modals when clicking outside
+        document.addEventListener('click', (e) => {
+            if (e.target.classList.contains('modal')) {
+                e.target.classList.remove('active');
+            }
+        });
+
+        // Close user menu when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#userInfo')) {
+                document.getElementById('userMenu').classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
