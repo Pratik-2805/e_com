@@ -2,7 +2,7 @@
 
 A complete RESTful API backend for e-commerce product and cart management built with Django REST Framework.
 
-NOTE : The front is totally made with AI, just to view the content.
+NOTE : The Frontend is completely made with AI, just to view the content.
 
 ## ✨ Features
 
@@ -33,7 +33,7 @@ NOTE : The front is totally made with AI, just to view the content.
 ### Step 1: Clone the Repository
 
 ```bash
-git clone https://github.com/yourusername/ecommerce-backend.git
+git clone https://github.com/Pratik-2805/e_com.git
 cd e_com
 ```
 
@@ -100,14 +100,11 @@ http://localhost:8000/api
 | PUT | `/api/products/{id}/` | Yes | Update product (full) |
 | PATCH | `/api/products/{id}/` | Yes | Update product (partial) |
 | DELETE | `/api/products/{id}/` | Yes | Delete product |
-| GET | `/api/products/by_category/?category=electronics` | No | Filter by category |
 | **Cart** |
 | GET | `/api/cart/` | Yes | View cart items |
 | POST | `/api/cart/` | Yes | Add to cart |
 | PUT | `/api/cart/{id}/` | Yes | Update cart item |
 | DELETE | `/api/cart/{id}/` | Yes | Remove from cart |
-| GET | `/api/cart/summary/` | Yes | Get cart summary |
-| DELETE | `/api/cart/clear/` | Yes | Clear entire cart |
 
 ---
 
