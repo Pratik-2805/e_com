@@ -9,12 +9,8 @@ NOTE : The Frontend is completely made with AI, just to view the content.
 - ✅ **User Authentication** - JWT-based authentication with token refresh
 - ✅ **Product Management** - Full CRUD operations for products
 - ✅ **Shopping Cart** - Add, update, remove items with real-time totals
-- ✅ **Category Filtering** - Filter products by category
-- ✅ **Stock Management** - Automatic stock validation
-- ✅ **Responsive Frontend** - Beautiful UI with Tailwind CSS
 - ✅ **Admin Panel** - Django admin interface for easy management
 - ✅ **RESTful API** - Complete REST API with proper HTTP methods
-- ✅ **Pagination** - Paginated product listings
 - ✅ **Image Upload** - Product image support
 
 ---
